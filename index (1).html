@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>동백 호남 향우회 주소록</title>
+  <!-- Tailwind CSS (스타일링) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome (아이콘) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* 팝업 모달 애니메이션 */
+    .modal-enter { transform: translateY(100%); opacity: 0; }
+    .modal-enter-active { transform: translateY(0); opacity: 1; transition: all 0.3s ease-out; }
+    .modal-leave { transform: translateY(0); opacity: 1; }
+    .modal-leave-active { transform: translateY(100%); opacity: 0; transition: all 0.3s ease-in; }
+    
+    /* 노션 내장시 스크롤바 숨김 처리 */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background-color: #e5e7eb; border-radius: 10px; }
+    body { -webkit-tap-highlight-color: transparent; }
+  </style>
+</head>
+<body class="bg-gray-200 min-h-screen flex justify-center font-sans">
+
+  <!-- 모바일 앱 컨테이너 -->
+  <div class="w-full max-w-md bg-gray-50 sm:shadow-2xl overflow-hidden flex flex-col relative sm:h-[850px] h-screen sm:my-8 sm:rounded-[2rem] sm:border-[8px] border-gray-800">
+    
+    <!-- 상단 헤더 -->
+    <div class="bg-white px-5 pt-8 pb-4 shadow-sm z-10">
+      <div class="flex justify-between items-center mb-5">
+        <div>
+          <h1 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+            <i class="fa-solid fa-users text-emerald-600"></i>
+            동백 호남 향우회
+          </h1>
+          <p id="totalCount" class="text-xs text-gray-500 mt-1 font-medium">전체 회원 로딩중...</p>
+        </div>
+        <div class="w-10 h-10 bg-emerald-50 rounded-full flex items-center justify-center border border-emerald-100">
+          <span class="text-emerald-700 text-sm font-bold">동백</span>
+        </div>
+      </div>
+
+      <!-- 검색 바 -->
+      <div class="relative">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+          <i class="fa-solid fa-search text-gray-400 text-sm"></i>
+        </div>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="이름, 고향, 연락처 검색"
+          class="block w-full pl-10 pr-3 py-3 border border-gray-200 rounded-2xl text-sm bg-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-colors"
+        >
+      </div>
+    </div>
+
+    <!-- 리스트 영역 -->
+    <div id="memberList" class="flex-1 overflow-y-auto bg-gray-50 p-3 space-y-2 pb-10">
+      <!-- 자바스크립트로 리스트가 생성됩니다 -->
+    </div>
+
+    <!-- 상세 정보 팝업 모달 (초기엔 숨김) -->
+    <div id="modalOverlay" class="fixed sm:absolute inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 hidden">
+      <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeModal()"></div>
+      
+      <div id="modalContent" class="bg-white w-full sm:rounded-3xl rounded-t-3xl sm:h-auto h-[85%] flex flex-col z-10 shadow-2xl relative overflow-hidden modal-enter">
+        
+        <!-- 상단 장식 & 닫기 -->
+        <div class="h-32 bg-emerald-600 relative">
+          <button onclick="closeModal()" class="absolute top-4 right-4 w-8 h-8 bg-black/20 hover:bg-black/30 rounded-full flex items-center justify-center text-white backdrop-blur-md transition-colors">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- 프로필 사진 -->
+        <div class="absolute top-16 left-1/2 transform -translate-x-1/2">
+          <div class="w-24 h-24 bg-white rounded-full p-1 shadow-lg">
+            <div id="modalInitial" class="w-full h-full bg-emerald-100 rounded-full flex items-center justify-center text-emerald-700 text-3xl font-extrabold">
+              ?
+            </div>
+          </div>
+        </div>
+
+        <!-- 기본 정보 & 액션 버튼 -->
+        <div class="pt-12 pb-6 px-6 text-center border-b border-gray-100">
+          <h2 id="modalName" class="text-2xl font-bold text-gray-900">이름</h2>
+          <p id="modalHometown" class="text-emerald-600 font-semibold mt-1 mb-4 flex items-center justify-center gap-1">
+            <i class="fa-solid fa-map-marker-alt"></i> 고향
+          </p>
+          
+          <div class="flex justify-center gap-4 mt-4">
+            <!-- 핵심: 전화걸기 & 문자보내기 링크 -->
+            <a id="btnCall" href="#" class="flex flex-col items-center gap-1">
+              <div class="w-14 h-14 bg-green-500 rounded-full flex items-center justify-center text-white shadow-md shadow-green-200 active:scale-95 transition-transform">
+                <i class="fa-solid fa-phone text-xl"></i>
+              </div>
+              <span class="text-xs font-medium text-gray-600">전화걸기</span>
+            </a>
+            <a id="btnSms" href="#" class="flex flex-col items-center gap-1">
+              <div class="w-14 h-14 bg-blue-500 rounded-full flex items-center justify-center text-white shadow-md shadow-blue-200 active:scale-95 transition-transform">
+                <i class="fa-solid fa-comment text-xl"></i>
+              </div>
+              <span class="text-xs font-medium text-gray-600">문자보내기</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 상세 리스트 -->
+        <div class="p-6 flex-1 overflow-y-auto pb-10">
+          <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">상세 정보</h3>
+          <div class="space-y-4">
+            
+            <div class="flex items-start gap-4 p-3 bg-gray-50 rounded-2xl">
+              <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-500 shadow-sm">
+                <i class="fa-solid fa-mobile-screen"></i>
+              </div>
+              <div class="flex-1 pt-1">
+                <p class="text-xs text-gray-500 mb-0.5">휴대폰 번호</p>
+                <p id="modalPhone" class="text-gray-900 font-semibold text-lg">010-0000-0000</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-4 p-3 bg-gray-50 rounded-2xl">
+              <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-blue-500 shadow-sm">
+                <i class="fa-solid fa-briefcase"></i>
+              </div>
+              <div class="flex-1 pt-1">
+                <p class="text-xs text-gray-500 mb-0.5">직업 / 상호</p>
+                <p id="modalJob" class="text-gray-900 font-medium">직업</p>
+              </div>
+            </div>
+
+            <div class="flex gap-4">
+              <div class="flex-1 flex items-start gap-3 p-3 bg-gray-50 rounded-2xl">
+                <div class="w-8 h-8 bg-white rounded-full flex items-center justify-center text-orange-500 shadow-sm shrink-0">
+                  <i class="fa-solid fa-cake-candles"></i>
+                </div>
+                <div class="pt-0.5">
+                  <p class="text-xs text-gray-500 mb-0.5">생일</p>
+                  <p id="modalBirth" class="text-gray-900 font-medium text-sm">생일</p>
+                </div>
+              </div>
+              
+              <div class="flex-1 flex items-start gap-3 p-3 bg-gray-50 rounded-2xl">
+                <div class="w-8 h-8 bg-white rounded-full flex items-center justify-center text-purple-500 shadow-sm shrink-0">
+                  <i class="fa-solid fa-calendar-check"></i>
+                </div>
+                <div class="pt-0.5">
+                  <p class="text-xs text-gray-500 mb-0.5">가입일</p>
+                  <p id="modalJoined" class="text-gray-900 font-medium text-sm">가입일</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 🚨 기존 명단 100% 완전 삭제(초기화) 완료 🚨
+    // [엑셀 데이터 복사해서 붙여넣는 곳]
+    // 아래 백틱(`) 기호 사이에 첨부하신 최신 엑셀 파일(adress-db)의 1번부터 45번까지 데이터를 쭉 복사해서 덮어쓰기 하세요!
+    const rawData = `
+1	강난영	1020804276	신갈 남원추어탕 운영	음) 5.01	광주	16.11
+2	김건오	010-4183-6891	㈜파앤텍 대표	음) 68.2.20	부안	20.2
+3	김대확	010-7747-9939	캠핑카/푸드카 대표	-	-	-
+4	김남호	010-8923-7649	공간인테리어	음) 71.5.09	김제	18.05
+5	김미영	1036298299	강남대 뮤노래방 운영	음)62.9.03	고흥	16.08
+6	김수완	010-3638-3211	-	-	-	-
+7	김성운	010-2659-4916	무역업	74.7.10	전주	25
+8	김성중	010-5399-1699	수원지역난방공사	68	완주	24
+9	김승선	010-8738-9701	삼성SDI 새마을금고	음) 69.11.20	영암	
+10	김영길	010-5354-9031	해피로지테크,캐링에어콘	58,05,21	정읍	22,07
+11	김영범	010-5680-7876	정당인	76.12.28	부안	
+12	김용복	010-6475-6136	동백엠플러스병원직원	79,11,07	전주	
+13	김용수	010-2058-8448	건축가	음) 10.03	정읍	15
+14	김재연	010-9036-3065	토목설계	음) 68.04.27	고흥	
+15	김제용	010-9165-1948	가구물류	음) 70.10.09	무안	18.09
+16	노상혁	010-3024-5696	약사 팀장	82.10.26	전주	24.7
+17	나선옥	010-3619-0718	파미에소카페,식당대표	66.5.12	김제	24,11
+18	김춘식	010-8955-3688	퇴직	60.12.10	장수	25,07
+19	박상환	010-3356-1912	한국지역정책방송(KLTV)	음) 3.28	고창	16.06
+20	박선숙	010-2109-3837	주부(댄싱강사)	0--67	정읍	16,07
+21	박영수	010-3743-9055	토목,건설	59,10,03	목포	13,04
+22	박응성	010-5381-3476	창호.건축	72,02,01	신안	24,04
+23	박희준	010-2755-4989	용인 황토펜션 운영	음) 12.28	영광	16.01
+24	방기곤	010-8789-7244	현대카프라자	68,7,19	남원	
+25	백철욱	010-3895-5436	법학박사	49,12.07	진안	16.01
+26	서일범	010-6416-5482	조이실용음악학원 원장	71.음)1.15	함평	22,10
+27	신성우	010-5516-1250	자영업/목수	52.8.13	장흥	15.12
+28	양귀철	010-5358-9005	세양수산대표(식품제조)	12.3(음)	완도	
+29	오명열	010-3661-1589	길벗스페이스관광	69,11.09	화순	18.06
+30	유정희	010-2355-8305	부귀홍삼대표	음) 02.25	진안	16
+31	윤수중	010-7721-2260	하나 패키지 제작	음) 60.9.05	익산	18.03
+32	이경희	010-9021-8219	전업주부	음) 60.5.28	광주	17.05
+33	이명금	010-4322-2124	시립 동백어린이집 원장	음) 4.10	해남	15.12
+34	이명심	010-5340-8755	시립 기흥어린이집 원장	음) 7.17	해남	15.12
+35	이영관	010-5496-4115	 어린이집/대한특수 엘리베이터	음) 7.23	해남	16.01
+36	이재용	010-2252-4376	맑고푸른㈜ 대표	음) 58.5.23	벌교	16.11
+37	이은지	010-7141-5885	동백차이중식당	음)70.9.20	순천	22,07
+38	이정관	1050845170	세계 M&A 대표	음) 66.2.06	정읍	16.07
+39	이정승	010-5345-6794	㈜빵굽는사람들 대표이사	59	남원	22
+40	이철욱	010-5261-5882	스크린골프 운영	음)70.11.22	완도	18.05
+41	임형준	1089041672	성보조경㈜대표 조경건설업	양) 58.8.02	보성	15.12
+42	김용현	010-2759-5118	SK 하이닉스 용인반도체	66.6.11	고흥	16.01
+43	장길엽	010-8806-6577	세무사	음)64.4.10	진안	23.8
+44	장영애	1052802227	도진종합건설대표	음) 62.8.01	강진	15.12
+45	정미애	010-8864-0741	동백병원 간호사	음)67.04.28	익산	23.1
+    `;
+
+    // 복사한 엑셀 텍스트를 앱 주소록 데이터로 자동 변환하는 코드입니다.
+    const members = rawData.trim().split('\n')
+      .filter(line => line.trim() !== '' && !line.includes('이곳에'))
+      .map(line => {
+        // 탭(Excel 복사) 또는 콤마(CSV) 구분자를 안전하게 분리 (날짜에 포함된 콤마로 인한 열 밀림 현상 완벽 방지)
+        let cols = [];
+        if (line.includes('\t')) {
+          cols = line.split('\t').map(c => c.replace(/(^"|"$)/g, '').trim());
+        } else {
+          let current = '';
+          let inQuotes = false;
+          for (let i = 0; i < line.length; i++) {
+            if (line[i] === '"') inQuotes = !inQuotes;
+            else if (line[i] === ',' && !inQuotes) { cols.push(current.trim()); current = ''; }
+            else current += line[i];
+          }
+          cols.push(current.trim());
+          cols = cols.map(c => c.replace(/(^"|"$)/g, ''));
+        }
+        
+        // 전화번호 하이픈 자동 포맷팅 (1020804276 -> 010-2080-4276 등)
+        let phoneStr = cols[2] || "";
+        if (phoneStr.length === 10 && phoneStr.startsWith("10")) {
+            phoneStr = "0" + phoneStr.slice(0,2) + "-" + phoneStr.slice(2,6) + "-" + phoneStr.slice(6);
+        } else if (phoneStr.length === 11 && !phoneStr.includes("-")) {
+            phoneStr = phoneStr.slice(0,3) + "-" + phoneStr.slice(3,7) + "-" + phoneStr.slice(7);
+        }
+
+        return {
+          no: parseInt(cols[0]) || 0,
+          name: cols[1] || "",
+          phone: phoneStr,
+          job: cols[3] && cols[3] !== "" && cols[3] !== "-" ? cols[3] : "-",
+          birth: cols[4] && cols[4] !== "" && cols[4] !== "-" ? cols[4] : "-",
+          hometown: cols[5] && cols[5] !== "" && cols[5] !== "-" ? cols[5] : "-",
+          joined: cols[6] && cols[6] !== "" && cols[6] !== "-" ? cols[6] : "-"
+        };
+      });
+
+    const memberListElement = document.getElementById('memberList');
+    const searchInput = document.getElementById('searchInput');
+    const totalCount = document.getElementById('totalCount');
+    const modalOverlay = document.getElementById('modalOverlay');
+    const modalContent = document.getElementById('modalContent');
+
+    // 하이픈 제거하여 순수 번호만 추출 (href="tel:" 에 최적화)
+    function cleanPhoneNumber(phoneStr) {
+      if(!phoneStr) return "";
+      return phoneStr.replace(/[^0-9]/g, '');
+    }
+
+    // 리스트 렌더링 함수
+    function renderList(filter = '') {
+      memberListElement.innerHTML = '';
+      
+      const filtered = members.filter(m => 
+        m.name.includes(filter) || 
+        (m.hometown && m.hometown.includes(filter)) ||
+        (m.job && m.job.includes(filter)) ||
+        (m.phone && m.phone.includes(filter))
+      );
+
+      totalCount.innerText = `전체 회원 ${filtered.length}명`;
+
+      if (filtered.length === 0) {
+        memberListElement.innerHTML = `
+          <div class="flex flex-col items-center justify-center h-64 text-gray-400">
+            <i class="fa-solid fa-search text-4xl mb-3 text-gray-300"></i>
+            <p>검색 결과가 없습니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(member => {
+        const item = document.createElement('div');
+        item.className = "bg-white rounded-2xl p-4 flex items-center justify-between shadow-sm border border-gray-100 active:bg-gray-50 cursor-pointer transition-all";
+        
+        const initial = member.name ? member.name.charAt(0) : '?';
+        const hometownBadge = member.hometown !== "-" 
+          ? `<span class="text-[10px] font-semibold bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">${member.hometown}</span>` 
+          : '';
+        const jobText = member.job !== "-" ? member.job : "직업 미기재";
+        const cleanPhone = cleanPhoneNumber(member.phone);
+
+        item.innerHTML = `
+          <div class="flex items-center gap-4 w-full" onclick="openModal(${member.no})">
+            <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-lg flex-shrink-0">
+              ${initial}
+            </div>
+            <div class="flex-1 overflow-hidden">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="font-bold text-gray-900 text-base">${member.name}</span>
+                ${hometownBadge}
+              </div>
+              <div class="text-sm text-gray-500 font-medium truncate">${jobText}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 pl-2">
+            <!-- 바로가기 전화 버튼 (이벤트 버블링 막기) -->
+            <a href="tel:${cleanPhone}" onclick="event.stopPropagation()" class="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center text-green-600 hover:bg-green-100 transition-colors">
+              <i class="fa-solid fa-phone"></i>
+            </a>
+            <div class="w-8 h-8 flex items-center justify-center text-gray-300" onclick="openModal(${member.no})">
+              <i class="fa-solid fa-chevron-right"></i>
+            </div>
+          </div>
+        `;
+        memberListElement.appendChild(item);
+      });
+    }
+
+    // 모달 열기
+    function openModal(no) {
+      const member = members.find(m => m.no === no);
+      if (!member) return;
+
+      document.getElementById('modalInitial').innerText = member.name.charAt(0);
+      document.getElementById('modalName').innerText = member.name;
+      document.getElementById('modalHometown').innerHTML = `<i class="fa-solid fa-map-marker-alt"></i> ${member.hometown !== "-" ? member.hometown + " 출신" : "고향 미기재"}`;
+      document.getElementById('modalPhone').innerText = member.phone;
+      document.getElementById('modalJob').innerText = member.job !== "-" ? member.job : "정보 없음";
+      document.getElementById('modalBirth').innerText = member.birth;
+      document.getElementById('modalJoined').innerText = member.joined !== "-" ? "20" + member.joined + "월" : "정보 없음";
+
+      // ★ 핵심: 전화 걸기 & 문자 보내기 링크 세팅 ★
+      const cleanPhone = cleanPhoneNumber(member.phone);
+      document.getElementById('btnCall').href = `tel:${cleanPhone}`;
+      document.getElementById('btnSms').href = `sms:${cleanPhone}`;
+
+      modalOverlay.classList.remove('hidden');
+      
+      // 애니메이션 효과
+      setTimeout(() => {
+        modalContent.classList.remove('modal-enter');
+        modalContent.classList.add('modal-enter-active');
+      }, 10);
+    }
+
+    // 모달 닫기
+    function closeModal() {
+      modalContent.classList.remove('modal-enter-active');
+      modalContent.classList.add('modal-leave-active');
+      
+      setTimeout(() => {
+        modalOverlay.classList.add('hidden');
+        modalContent.classList.remove('modal-leave-active');
+        modalContent.classList.add('modal-enter');
+      }, 300);
+    }
+
+    // 검색 이벤트 리스너
+    searchInput.addEventListener('input', (e) => {
+      renderList(e.target.value);
+    });
+
+    // 초기 렌더링
+    renderList();
+
+  </script>
+</body>
+</html>
